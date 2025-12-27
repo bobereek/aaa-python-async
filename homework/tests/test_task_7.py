@@ -26,7 +26,7 @@ class ClusteringModel(AbstractModel):
 
         # heavy computations
         dataset = self._create_dataset()
-        KMeans(n_clusters=self.N_CLUSTERS, n_init='auto', random_state=42).fit(dataset)
+        KMeans(n_clusters=self.N_CLUSTERS, n_init="auto", random_state=42).fit(dataset)
 
     def _create_dataset(self) -> np.ndarray:
         return np.random.randint(low=0, high=100, size=(self.DATASET_SIZE, self.DIMENSIONS))
@@ -34,7 +34,7 @@ class ClusteringModel(AbstractModel):
 
 @pytest.mark.asyncio
 async def test_heavy_computations(monkeypatch):
-    monkeypatch.setenv('OMP_NUM_THREADS', '1')
+    monkeypatch.setenv("OMP_NUM_THREADS", "1")
 
     model = ClusteringModel()
     handler = Handler(model)
@@ -51,23 +51,19 @@ async def test_heavy_computations(monkeypatch):
 
     single_task_time_mean = np.mean(single_task_time)
     single_task_time_std = np.std(single_task_time)
-    print(f'{single_task_time_mean=}, {single_task_time_std=}')
+    print(f"{single_task_time_mean=}, {single_task_time_std=}")
 
     two_tasks_time = []
     for j in range(10):
         expected_calls_count += 2
         t = time.monotonic()
-        tasks = [
-            handler.handle_request()
-            for _ in range(2)
-        ]
+        tasks = [handler.handle_request() for _ in range(2)]
         await asyncio.gather(*tasks)
         assert model.called_count == expected_calls_count
         two_tasks_time.append(time.monotonic() - t)
 
     two_tasks_time_mean = np.mean(two_tasks_time)
     two_tasks_time_std = np.std(two_tasks_time)
-    print(f'{two_tasks_time_mean=}, {two_tasks_time_std=}')
+    print(f"{two_tasks_time_mean=}, {two_tasks_time_std=}")
 
     assert math.isclose(single_task_time_mean, two_tasks_time_mean, rel_tol=0.3)
-
